@@ -36,7 +36,12 @@ first_table_options(
   hide_level_logical = FALSE,
   use_interpuncts = FALSE,
   default_param_trans = NULL,
-  default_param_atrans = NULL
+  default_param_atrans = NULL,
+  include_range = FALSE,
+  include_smd = FALSE,
+  smd_digits = 2,
+  smd_absolute = TRUE,
+  smd_denom = c("pooled", "treated", "control")
 )
 }
 \arguments{
@@ -119,6 +124,11 @@ calculating mean and standard deviation}
 
 \item{default_param_atrans}{default transformation for parametric data prior to
 calculating reporting standard deviation}
+\item{include_range}{include observed range}
+\item{include_smd}{include standardised mean differences for two groups}
+\item{smd_digits}{decimal places for SMD display}
+\item{smd_absolute}{report absolute rather than signed differences}
+\item{smd_denom}{reference SD: pooled within-group, second (treated), or first (control) group}
 }
 \description{
 First Table options

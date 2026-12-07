@@ -9,7 +9,8 @@ first_table(
   ...,
   .column_variable = NULL,
   .column_type = c("default", "numeric"),
-  .options = first_table_options()
+  .options = first_table_options(),
+  .smd_reference_data = NULL
 )
 }
 \arguments{
@@ -22,6 +23,8 @@ first_table(
 \item{.column_type}{type of column (default or numeric)}
 
 \item{.options}{options to use for formatting (see details)}
+
+\item{.smd_reference_data}{optional original cohort data for fixed SMD denominators}
 }
 \value{
 object of class \code{first_table}  with the requested rows and columns;

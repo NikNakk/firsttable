@@ -49,6 +49,10 @@
 #' @param default_param_atrans default transformation for parametric data prior to
 #'   calculating reporting standard deviation
 #'
+#' @param include_smd include standardised mean differences for two groups
+#' @param smd_digits decimal places for SMD display
+#' @param smd_absolute report absolute rather than signed differences
+#' @param smd_denom reference SD: pooled within-group, second (treated), or first (control) group
 #' @export
 first_table_options <- function(
   template = NULL,
@@ -83,7 +87,11 @@ first_table_options <- function(
   use_interpuncts = FALSE,
   default_param_trans = NULL,
   default_param_atrans = NULL,
-  include_range = FALSE
+  include_range = FALSE,
+  include_smd = FALSE,
+  smd_digits = 2,
+  smd_absolute = TRUE,
+  smd_denom = c("pooled", "treated", "control")
 ) {
   fmls <- as.list(formals())
   out <- fmls
@@ -128,6 +136,7 @@ first_table_options <- function(
 #' @param .column_variable variable used for columns (if any)
 #' @param .column_type type of column (default or numeric)
 #' @param .options options to use for formatting (see details)
+#' @param .smd_reference_data optional original cohort data for fixed SMD denominators
 #' @param ... row details
 #' @return object of class \code{first_table}  with the requested rows and columns;
 #'
@@ -176,7 +185,8 @@ first_table <- function(.data,
                         ...,
                         .column_variable = NULL,
                         .column_type = c("default", "numeric"),
-                        .options = first_table_options()
+                        .options = first_table_options(),
+                        .smd_reference_data = NULL
 ) {
   row_details <- quos(...)
 
@@ -212,6 +222,14 @@ first_table <- function(.data,
 
   if (is.null(get_expr(.column_variable))) {
     ft_options$include_p <- FALSE
+  }
+  if (ft_options$include_smd) {
+    if (.column_type != "default" || !is.factor(col_item) ||
+        length(levels(col_item)) != 2L) {
+      stop("SMD requires exactly two categorical column groups")
+    }
+    ft_options$smd_denom <- match.arg(ft_options$smd_denom,
+                                     c("pooled", "treated", "control"))
   }
   n_row <- length(row_details)
   n_col <- length(levels(col_item))
@@ -326,6 +344,26 @@ first_table <- function(.data,
         row_output$p <- output_data$p
       }
     }
+    if (ft_options$include_smd) {
+      ref_item <- row_item
+      ref_col <- current_col_item
+      if (!is.null(.smd_reference_data)) {
+        if (!is.null(data_item$data)) {
+          stop("SMD reference data cannot be combined with row-specific data")
+        }
+        ref_data <- .smd_reference_data
+        if (!is.null(get_expr(data_item$data_filter))) {
+          mask <- eval_tidy(data_item$data_filter, ref_data)
+          ref_data <- ref_data[which(mask), , drop = FALSE]
+        }
+        ref_item <- eval_tidy(data_item$data_item, ref_data)
+        ref_col <- get_column_item(.column_variable, ref_data, .column_type)
+      }
+      row_output$SMD <- format_balance_smd(
+        row_item, current_col_item, ref_item, ref_col,
+        row_output$Level, ft_options
+      )
+    }
     if (ft_options$include_range) {
       if (!is.null(output_data$range_output)) {
         row_output$Range <- output_data$range_output
@@ -355,6 +393,8 @@ first_table <- function(.data,
     if (!ft_options$include_estimate_diff) {
       row_with_n$`Estimate of difference (95% CI)` <- NULL
     }
+    if (ft_options$include_smd) row_with_n$SMD <- ""
+    if (ft_options$include_range) row_with_n$Range <- ""
     row_with_n[1, col_names] <- table(col_item)[col_names]
     output <- c(list(row_with_n), output)
   }
